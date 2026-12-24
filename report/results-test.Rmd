@@ -1,0 +1,70 @@
+## Test results
+
+```{r test-intro, results="asis"}
+y <- results$test$y
+k <- budget_size(length(y), results$budget)
+cat(sprintf("The budget is %s of %s test payments. With %d frauds among them, precision at the budget cannot exceed %s even for a perfect model. Ranges are 95%% bootstrap intervals.\n",
+            num(k), num(length(y)), sum(y), pct(min(1, sum(y) / k))))
+```
+
+```{r test-table}
+knitr::kable(metric_table(results$test$bootstrap$intervals), align = "lrr")
+```
+
+```{r pr-curves, fig.alt="Precision-recall curves of the five models on the test part"}
+curve <- function(m) {
+  p <- ROCR::performance(ROCR::prediction(results$test$scores[[m]], y), "prec", "rec")
+  data.frame(model = model_labels[[m]], recall = p@x.values[[1]], precision = p@y.values[[1]])
+}
+curves <- do.call(rbind, lapply(names(results$test$scores), curve))
+curves$model <- factor(curves$model, levels = model_labels)
+ggplot(curves[is.finite(curves$precision), ], aes(recall, precision, colour = model)) + geom_step() +
+  scale_colour_manual(values = setNames(colours, model_labels)) +
+  labs(x = "Recall (share of frauds found)", y = "Precision (share of reviews that are fraud)", colour = NULL)
+```
+
+### Paired differences
+
+Each row is the first model minus the second, on the same resampled payments.
+
+```{r differences}
+d <- results$test$bootstrap$differences
+knitr::kable(data.frame(Comparison = paste(model_labels[d$model], "minus", tolower(model_labels[d$reference])),
+  Metric = c(ap = "AUPRC", recall = "Recall at budget")[d$metric],
+  Difference = sprintf("%+.3f (%+.3f to %+.3f)", d$value, d$low, d$high),
+  Verdict = verdict(d$low, d$high), row.names = NULL), align = "llrl")
+```
+
+### Using a fixed alert threshold
+
+A live system cannot wait to rank a whole period, so it uses a fixed score threshold. Each threshold below was set on the validation part to flag the riskiest share shown, then applied unchanged to the test part. The share actually flagged can differ.
+
+```{r thresholds}
+rows <- do.call(rbind, lapply(unique(c(results$chosen, "logistic")), function(m)
+  do.call(rbind, lapply(c(0.001, 0.005, 0.01, 0.02), function(b) {
+    r <- at_threshold(results$test$scores[[m]], y, budget_threshold(results$valid$scores[[m]], b))
+    data.frame(Model = model_labels[[m]], Target = pct(b), Flagged = pct(r$flagged_share, 2), Caught = r$caught,
+               `False alarms` = r$false_alarms, Precision = pct(r$precision), Recall = pct(r$recall), check.names = FALSE)
+  }))))
+knitr::kable(rows, align = "llrrrrr", row.names = FALSE)
+```
+
+All five models at the 0.5% validation threshold:
+
+```{r all-thresholds}
+t <- results$test$at_threshold
+knitr::kable(data.frame(Model = model_labels[t$model], Flagged = pct(t$flagged_share, 2), Caught = t$caught,
+  `False alarms` = t$false_alarms, Precision = pct(t$precision), Recall = pct(t$recall), check.names = FALSE,
+  row.names = NULL), align = "lrrrrr")
+```
+
+Confusion matrix for the chosen model at that threshold:
+
+```{r confusion}
+flag <- factor(results$test$scores[[results$chosen]] >= results$thresholds[[results$chosen]], c(FALSE, TRUE), c("Not flagged", "Flagged"))
+actual <- factor(y, 0:1, c("Genuine", "Fraud"))
+levels(flag) <- levels(actual)
+m <- caret::confusionMatrix(flag, actual, positive = "Fraud")$table
+knitr::kable(data.frame(` ` = c("Not flagged", "Flagged"), Genuine = num(m[, "Genuine"]), Fraud = num(m[, "Fraud"]),
+  check.names = FALSE, row.names = NULL), align = "lrr")
+```

@@ -1,0 +1,32 @@
+## Validation results
+
+These numbers were used to choose settings, so they are optimistic. They are shown to make the choices visible.
+
+```{r valid-table}
+knitr::kable(metric_table(results$valid$bootstrap$intervals), align = "lrr")
+```
+
+The hour-of-cycle variable was `r if (results$use_hour) "kept" else "dropped"`: logistic regression scored `r sprintf("%.3f", results$hour_ap[["with"]])` AUPRC with it and `r sprintf("%.3f", results$hour_ap[["without"]])` without.
+
+### Settings tried
+
+```{r tried}
+t <- results$tried
+knitr::kable(data.frame(Model = model_labels[t$model], Layers = t$hidden,
+  `L2 penalty` = ifelse(is.na(t$l2), "none", format(t$l2)), `Epochs kept` = round(t$epochs),
+  `Validation AUPRC` = sprintf("%.3f", t$valid_ap), check.names = FALSE, row.names = NULL), align = "llrrr")
+```
+
+### Effect of the random seed
+
+Each network's chosen settings were trained with three seeds. The first seed is the model used everywhere else in this report; the others only show how much chance moves the result.
+
+```{r seeds}
+s <- results$by_seed
+cols <- if (has_test) c("valid_ap", "valid_recall", "test_ap", "test_recall") else c("valid_ap", "valid_recall")
+titles <- c(valid_ap = "Validation AUPRC", valid_recall = "Validation recall", test_ap = "Test AUPRC", test_recall = "Test recall")
+out <- data.frame(Model = model_labels[s$model], Seed = s$seed, lapply(s[cols], sprintf, fmt = "%.3f"), row.names = NULL)
+knitr::kable(out, col.names = c("Model", "Seed", titles[cols]), align = paste0("lr", strrep("r", length(cols))))
+```
+
+Software: `r results$versions[["R"]]`, H2O `r results$versions[["h2o"]]`.
