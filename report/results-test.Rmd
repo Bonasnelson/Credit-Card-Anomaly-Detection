@@ -18,7 +18,7 @@ curve <- function(m) {
 }
 curves <- do.call(rbind, lapply(names(results$test$scores), curve))
 curves$model <- factor(curves$model, levels = model_labels)
-ggplot(curves[is.finite(curves$precision), ], aes(recall, precision, colour = model)) + geom_step() +
+ggplot(curves[is.finite(curves$precision), ], aes(recall, precision, colour = model)) + geom_step(linewidth = 0.8) +
   scale_colour_manual(values = setNames(colours, model_labels)) +
   labs(x = "Recall (share of frauds found)", y = "Precision (share of reviews that are fraud)", colour = NULL)
 ```

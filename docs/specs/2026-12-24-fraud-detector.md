@@ -11,8 +11,8 @@ Files and interfaces:
 Risks: leakage (no statistic fitted on validation or test; the autoencoder's scaling comes from non-fraud training rows); saved models are trusted local files, never load ones from elsewhere; H2O listens on 127.0.0.1 only and is shut down after use.
 Assumptions (my call): model selection by validation AUPRC; three seeds for the final networks; raw `Time` and `Amount` are not inputs, `log_amount` is.
 Acceptance criteria:
-- [ ] `Rscript scripts/train.R` on the dataset writes models and results for all five models.
-- [ ] `Rscript scripts/score.R` on a CSV writes one row per input row, with or without Class.
-- [ ] Missing column, empty file, text or blank in a number column, or negative Amount: clear error, non-zero exit, no output file.
-- [ ] The report (`Rscript scripts/report.R`) renders from a clean session and states split, baseline, intervals and limits.
-- [ ] Tests pass.
+- [x] `Rscript scripts/train.R` on the dataset writes models and results for all five models.
+- [x] `Rscript scripts/score.R` on a CSV writes one row per input row, with or without Class.
+- [x] Missing column, empty file, text or blank in a number column, or negative Amount: clear error, non-zero exit, no output file.
+- [x] The report (`Rscript scripts/report.R`) renders from a clean session and states split, baseline, intervals and limits.
+- [x] Tests pass.

@@ -27,10 +27,11 @@ verdict <- function(lo, hi) ifelse(lo > 0, "better", ifelse(hi < 0, "worse", "no
 
 ```{r summary, results="asis", eval=has_test}
 diffs <- results$test$bootstrap$differences
-line <- function(model, reference) {
-  r <- diffs[diffs$model == model & diffs$reference == reference & diffs$metric == "recall", ]
-  sprintf("- %s against %s: **%s** (difference in recall %+.3f, 95%% interval %+.3f to %+.3f).\n",
-          model_labels[[model]], tolower(model_labels[[reference]]), verdict(r$low, r$high), r$value, r$low, r$high)
+line <- function(model, reference, metric = "recall") {
+  r <- diffs[diffs$model == model & diffs$reference == reference & diffs$metric == metric, ]
+  sprintf("- %s against %s: **%s** (difference in %s %+.3f, 95%% interval %+.3f to %+.3f).\n",
+          model_labels[[model]], tolower(model_labels[[reference]]), verdict(r$low, r$high),
+          c(ap = "AUPRC", recall = "recall")[[metric]], r$value, r$low, r$high)
 }
 iv <- results$test$bootstrap$intervals
 best <- iv[iv$model == results$chosen & iv$metric == "recall", ]
@@ -39,6 +40,10 @@ cat(sprintf("Question: does a network pretrained from an autoencoder catch more 
 cat(line("pretrained", "logistic"))
 cat(line("pretrained", "supervised"))
 cat(line("autoencoder", "logistic"))
+cat("\nThe secondary measure, AUPRC, covers all review sizes, not only the budget:\n\n")
+cat(line("pretrained", "logistic", "ap"))
+cat(line("supervised", "logistic", "ap"))
+cat(line("pretrained", "supervised", "ap"))
 cat(sprintf("\nThe model chosen on validation data was **%s**. On the test part it caught %s of frauds within the budget (95%% interval %s to %s).\n",
             tolower(model_labels[[results$chosen]]), pct(best$value), pct(best$low), pct(best$high)))
 ```
