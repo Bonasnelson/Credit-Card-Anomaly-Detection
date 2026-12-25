@@ -20,3 +20,7 @@ Phase 3: final evaluation
 - Scoring a one-row file -> works; tested in task 6.
 - Extra or reordered columns -> matched by name; tested in task 1.
 - Tied scores at the threshold -> flag rule is `>=`, count reported; tested in task 2.
+
+Progress 2026-12-24: tasks 1 to 3 committed and pushed (67d4752). Task 4 code is written and its tests pass; next is the real validation run, then tasks 5 to 7.
+
+State note: task 4 validation run done. Input scaling changed to range scaling (decision 4) and layouts to 16-4-16, 16-8-16, 32-16-32. Next: rerun tests, commit and push phase 2 code, run `scripts/train.R --final` once (about an hour), `scripts/report.R`, check scoring on a CSV, add headline results to README, commit and push phase 3, update the vault note. Open: the h2o exit hook prints a harmless error after shutdown; silence it.

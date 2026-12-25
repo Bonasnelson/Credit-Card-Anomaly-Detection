@@ -124,7 +124,7 @@ A **neural network** passes the inputs through layers of weighted sums and simpl
 | Neural network | Labelled training payments |
 | Pretrained network | Autoencoder weights, then labelled training payments |
 
-Networks use H2O with `tanh` layers and stop early when validation results stop improving. Three layouts are tried (16-8-16, 32-16-32 and 64-32-64) and, for the classifiers, two L2 penalties. Inputs are scaled with averages from genuine training payments. No resampling or class weights are used in any model.
+Networks use H2O with `tanh` layers and stop early when validation results stop improving. Three layouts are tried (16-4-16, 16-8-16 and 32-16-32) and, for the classifiers, two L2 penalties. Inputs are centred and divided by the range seen in genuine training payments. Dividing by the standard deviation was tried first and dropped after validation: it gives every component the same spread, which left the autoencoder nothing to compress (validation AUPRC about 0.03). No resampling or class weights are used in any model.
 
 ```{r phase-one, eval=is.null(results), results="asis"}
 valid <- parts$valid

@@ -55,5 +55,5 @@ test_that("duplicate column names are rejected and zero amounts are fine", {
 test_that("scaling uses the given rows only and survives a constant column", {
   d <- data.frame(a = c(1, 2, 3), b = c(5, 5, 5))
   s <- fit_scaler(d, c("a", "b"))
-  expect_equal(apply_scaler(data.frame(a = 4, b = 5), s), data.frame(a = 2, b = 0))
+  expect_equal(apply_scaler(data.frame(a = 4, b = 5), s), data.frame(a = 1, b = 0))
 })

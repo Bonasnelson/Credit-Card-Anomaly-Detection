@@ -17,14 +17,16 @@ logistic_score <- function(coefficients, d) {
 
 # Inputs of all three networks are scaled here, with statistics from non-fraud training rows,
 # because H2O would otherwise scale autoencoders and classifiers in different ways.
+# Dividing by the range, not the standard deviation, keeps the differences in spread between
+# components; with equal spreads the autoencoder has no structure to compress.
 fit_scaler <- function(train_normal, features) {
   x <- as.matrix(train_normal[, features])
-  sds <- apply(x, 2, stats::sd)
-  sds[sds == 0] <- 1
-  list(mean = colMeans(x), sd = sds)
+  range <- apply(x, 2, function(v) diff(base::range(v)))
+  range[range == 0] <- 1
+  list(mean = colMeans(x), range = range)
 }
 
 apply_scaler <- function(d, scaler) {
-  for (f in names(scaler$mean)) d[[f]] <- (d[[f]] - scaler$mean[[f]]) / scaler$sd[[f]]
+  for (f in names(scaler$mean)) d[[f]] <- (d[[f]] - scaler$mean[[f]]) / scaler$range[[f]]
   d
 }

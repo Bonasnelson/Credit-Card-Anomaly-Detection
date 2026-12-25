@@ -10,10 +10,10 @@ Set on validation so that the riskiest 0.5% are flagged, then frozen. Rejected: 
 H2O 3.44.0.3 on R 4.6.2 and Java 17, as the brief asks. A pretrained classifier must have the same hidden layers as its autoencoder, so both supervised variants are tuned over the same architectures.
 
 ## 4. Scaling done in R (2026-12-24)
-H2O scales autoencoder and classifier inputs differently, which would make the pretrained weights meaningless. All three networks get inputs standardised with means and deviations from non-fraud training rows, with H2O's own scaling off.
+H2O scales autoencoder and classifier inputs differently, which would make the pretrained weights meaningless. All three networks get inputs centred on the mean and divided by the range of non-fraud training rows, with H2O's own scaling off. Dividing by the standard deviation was tried first and rejected on validation: it gives every principal component the same spread, the autoencoder then learned almost nothing (AUPRC 0.03, score correlated 0.998 with plain distance from the mean), and pretraining had no effect. With the range, autoencoder AUPRC rose to 0.10 and the classifiers stayed at 0.77.
 
 ## 5. Training recipe (2026-12-24)
-Layouts 16-8-16, 32-16-32, 64-32-64; tanh; L2 1e-5 or 1e-3 for classifiers; at most 40 epochs with early stopping (autoencoder on non-fraud validation MSE, classifiers on validation AUPRC); reproducible mode; no resampling or class weights. Logistic regression is `stats::glm`. Choosing the autoencoder layout by validation AUPRC uses fraud labels, so it is not purely unsupervised.
+Layouts 16-4-16, 16-8-16, 32-16-32 (64-32-64 was dropped: 32 middle units for 31 to 33 inputs is no bottleneck); tanh; L2 1e-5 or 1e-3 for classifiers; at most 40 epochs with early stopping (autoencoder on non-fraud validation MSE, classifiers on validation AUPRC); reproducible mode; no resampling or class weights. Logistic regression is `stats::glm`. Choosing the autoencoder layout by validation AUPRC uses fraud labels, so it is not purely unsupervised.
 
 ## 6. Comparisons fixed before the test run (2026-12-24)
 Main: pretrained network against logistic regression on recall at budget. Also: pretrained against supervised, and each model against logistic regression. Seed 1 is the model; seeds 2 and 3 only show spread. The score command uses the model with the best validation AUPRC.
